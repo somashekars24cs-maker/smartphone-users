@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Prototype</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons for UI elements -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <style>
+        /* Custom styles for the website look and feel */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-color: #111827; /* Dark background for the whole page */
+        }
+
+        /* Custom focus style for better visibility in dark mode */
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px #374151;
+        }
+
+        .action-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+
+        .action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        /* Styles for the AI Safety Drill */
+        .sound-wave { display: flex; justify-content: center; align-items: center; height: 80px; }
+        .sound-wave .bar { width: 10px; height: 10px; margin: 0 4px; background-color: #3b82f6; border-radius: 5px; animation: wave 1.2s linear infinite; }
+        .sound-wave.paused .bar { animation-play-state: paused; height: 10px; }
+        .sound-wave .bar:nth-child(2) { animation-delay: 0.2s; }
+        .sound-wave .bar:nth-child(3) { animation-delay: 0.4s; }
+        .sound-wave .bar:nth-child(4) { animation-delay: 0.6s; }
+        .sound-wave .bar:nth-child(5) { animation-delay: 0.8s; }
+        @keyframes wave { 0%, 100% { height: 10px; } 50% { height: 70px; } }
+        .card-animation { transform: scale(0.95); opacity: 0; animation: popIn 0.5s ease-out forwards; }
+        @keyframes popIn { to { transform: scale(1); opacity: 1; } }
+        .mic-button { transition: all 0.2s ease-in-out; }
+        .mic-button:active { transform: scale(1.1); box-shadow: 0 0 20px rgba(59, 130, 246, 0.7); }
+        .gemini-response h3 { font-size: 1.1rem; font-weight: bold; margin-top: 1rem; margin-bottom: 0.5rem; color: #93c5fd; }
+        .gemini-response ul { list-style-type: disc; margin-left: 1.5rem; }
+        .gemini-response li { margin-bottom: 0.25rem; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Styles for the Scan Messages Workflow */
+        .flow-element, .arrow {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+            position: relative;
+        }
+        .flow-element.visible, .arrow.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .arrow-path {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: draw-arrow 0.5s ease-out forwards;
+        }
+        @keyframes draw-arrow { to { stroke-dashoffset: 0; } }
+        @keyframes pulse-green {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+        }
+        @keyframes pulse-red {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+        .pulse-green { animation: pulse-green 1.5s infinite; }
+        .pulse-red { animation: pulse-red 1.5s infinite; }
+        @keyframes thinking {
+            0%, 100% { box-shadow: 0 0 5px #6366F1, 0 0 10px #6366F1; }
+            50% { box-shadow: 0 0 20px #818CF8, 0 0 30px #818CF8; }
+        }
+        .thinking-animation { animation: thinking 1.5s ease-in-out infinite; }
+        @keyframes radar-pulse {
+            0% { box-shadow: 0 0 0 0px rgba(107, 114, 128, 0.7); }
+            100% { box-shadow: 0 0 0 20px rgba(107, 114, 128, 0); }
+        }
+        .radar-pulse-animation { animation: radar-pulse 1.5s ease-out infinite; }
+        .data-dot {
+            position: absolute; width: 12px; height: 12px; background-color: #34D399; 
+            border-radius: 50%; opacity: 0; top: 50%; left: 0; transform: translateY(-50%);
+            box-shadow: 0 0 8px #34D399, 0 0 12px #34D399;
+        }
+        @keyframes travel-arrow {
+            from { left: -6px; opacity: 1; }
+            to { left: calc(100% - 6px); opacity: 0; }
+        }
+        .traveling { animation: travel-arrow 0.5s ease-in-out forwards; }
+        .result-card { transition: all 0.3s ease-in-out; transform: scale(0.95); opacity: 0; }
+        .result-card.show { transform: scale(1); opacity: 1; }
+
+        /* Styles for WhatsApp SOS Demo */
+        #sos-start-button { padding: 12px 24px; font-size: 18px; font-weight: 500; color: white; background-color: #075e54; border: none; border-radius: 25px; cursor: pointer; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: background-color 0.3s; }
+        #sos-start-button:disabled { background-color: #a5a5a5; cursor: not-allowed; }
+        .chat-container { width: 350px; height: 600px; background-color: #ece5dd; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); overflow: hidden; }
+        .chat-header { background-color: #075e54; color: white; padding: 15px; text-align: center; font-weight: 500; font-size: 18px; }
+        .chat-messages { flex-grow: 1; padding: 10px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+        .message-bubble { padding: 10px 15px; border-radius: 10px; max-width: 85%; line-height: 1.4; opacity: 0; transform: translateY(20px); transition: opacity 0.5s ease-out, transform 0.5s ease-out; }
+        .message-bubble.visible { opacity: 1; transform: translateY(0); }
+        .bot-bubble { background-color: #ffffff; align-self: flex-start; border-top-left-radius: 0; color: #333; }
+        .user-bubble { background-color: #dcf8c6; align-self: flex-end; border-top-right-radius: 0; color: #333;}
+        .forwarded-bubble { background-color: rgba(220, 248, 198, 0.7); border-left: 3px solid #6b9e58; padding: 8px 12px; font-style: italic; font-size: 14px; }
+        .forwarded-bubble strong { font-style: normal; font-weight: 500; }
+        .action-button { margin-top: 10px; padding: 10px; width: 100%; background-color: #25d366; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; text-align: center; }
+        .info-card { background-color: #f0f0f0; border-left: 4px solid #075e54; padding: 10px; border-radius: 4px; margin-top: 5px; color: #333; }
+        .info-card strong { color: #075e54; display: block; margin-bottom: 5px; font-size: 1.1em;}
+        .map-pulse { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid rgba(239, 68, 68, 0.7); width: 20px; height: 20px; opacity: 0; animation: ripple 1.5s ease-out .5s; }
+        @keyframes ripple { 0% { width: 20px; height: 20px; opacity: 1; } 100% { width: 100px; height: 100px; opacity: 0; } }
+
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Main Website Container -->
+    <div class="min-h-screen flex flex-col">
+
+        <!-- Website Header / Navigation -->
+        <header class="bg-gray-900 shadow-md">
+            <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <div class="text-2xl font-bold">
+                    <a href="#"></a>
+                </div>
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="#" class="text-gray-300 hover:text-white transition-colors">Home</a>
+                    <a href="#" class="text-gray-300 hover:text-white transition-colors">Features</a>
+                    <a href="#" class="text-gray-300 hover:text-white transition-colors">About</a>
+                    <a href="#" class="text-gray-300 hover:text-white transition-colors">Contact</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 rounded-full hover:bg-gray-800 transition-colors">
+                        <i class="ph ph-bell text-xl"></i>
+                    </button>
+                    <button class="p-2 rounded-full hover:bg-gray-800 transition-colors">
+                        <i class="ph ph-user-circle text-xl"></i>
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow container mx-auto px-6 py-12">
+
+            <!-- Search Bar -->
+            <div class="relative max-w-2xl mx-auto mb-16">
+                <i class="ph ph-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 text-xl"></i>
+                <input type="text" placeholder="Search for actions, documents, and more..." class="search-input w-full bg-gray-800 border border-gray-700 rounded-full py-4 pl-14 pr-14 text-white placeholder-gray-400 transition-shadow">
+                <button id="mic-button" class="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors">
+                    <i class="ph ph-microphone text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Quick Actions Section -->
+            <section>
+                <h2 class="text-2xl font-bold text-center mb-8">Quick Actions</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    
+                    <!-- Gamified Training Action -->
+                    <div id="gamified-training-card" class="action-card bg-gray-900 p-8 rounded-2xl flex flex-col items-center text-center cursor-pointer group">
+                        <div class="w-24 h-24 bg-gray-800 rounded-full flex items-center justify-center mb-6 border-4 border-gray-700">
+                            <i class="ph-fill ph-game-controller text-5xl text-purple-400"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">Gamified Training</h3>
+                    </div>
+
+                    <!-- Scan Messages Action -->
+                    <div id="scan-messages-card" class="action-card bg-gray-900 p-8 rounded-2xl flex flex-col items-center text-center cursor-pointer group">
+                        <div class="w-24 h-24 bg-gray-800 rounded-full flex items-center justify-center mb-6 border-4 border-gray-700">
+                            <i class="ph-fill ph-scan text-5xl text-blue-400"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">Scan Messages</h3>
+                    </div>
+
+                    <!-- WhatsApp SOS Action -->
+                    <div id="whatsapp-sos-card" class="action-card bg-gray-900 p-8 rounded-2xl flex flex-col items-center text-center cursor-pointer group">
+                        <div class="w-24 h-24 bg-gray-800 rounded-full flex items-center justify-center mb-6 border-4 border-gray-700">
+                            <i class="ph-fill ph-whatsapp-logo text-5xl text-green-400"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">WhatsApp SOS</h3>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-gray-900 mt-16 py-6">
+            <div class="container mx-auto text-center text-gray-400">
+                <p>&copy; 2025 MyProduct. All Rights Reserved.</p>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Modal for Search Bar Mic Button -->
+    <div id="mic-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-gray-800 rounded-2xl p-6 max-w-sm w-full text-center border border-gray-700 shadow-lg">
+            <i class="ph-fill ph-microphone-stage text-5xl text-blue-400 mb-4"></i>
+            <h3 class="text-xl font-bold mb-2">Voice Input Activated</h3>
+            <p class="text-gray-400 text-sm">This would now handle speech recognition with graceful degradation and better error reporting, as per the project notes!</p>
+            <button id="close-modal" class="mt-6 bg-blue-600 text-white font-semibold py-2 px-6 rounded-full w-full hover:bg-blue-700 transition-colors">Got it</button>
+        </div>
+    </div>
+
+    <!-- Modal for AI Safety Drill -->
+    <div id="training-modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50 hidden">
+        <div id="demo-container" class="w-full max-w-md mx-auto relative">
+            <button id="close-training-modal" class="absolute -top-2 -right-2 z-10 bg-gray-700 text-white w-8 h-8 rounded-full text-xl hover:bg-red-600 transition-colors">&times;</button>
+            <div id="server-warning" class="hidden fixed top-0 left-0 right-0 bg-red-600 p-4 text-center text-white font-bold z-50">CRITICAL ERROR: This prototype requires a local server.</div>
+            <audio id="audio-player" preload="auto"></audio>
+            <div id="welcome-screen" class="text-center">
+                <div class="card-animation bg-gray-800 rounded-2xl shadow-2xl p-6 text-center">
+                    <h1 class="text-4xl font-bold text-sky-400 mb-2">AI Safety Drill</h1>
+                    <p class="text-slate-300 mb-2">Your flight simulator for scams.</p>
+                    <p id="last-score" class="text-sm text-slate-400 mb-6 font-semibold"></p>
+                    <div class="bg-gray-700 border-l-4 border-orange-500 text-orange-300 p-4 rounded-lg text-left mb-4">
+                        <label for="scam-select" class="font-bold block mb-2">🔥 Select a Scenario:</label>
+                        <select id="scam-select" class="w-full p-2 border border-gray-600 rounded-md bg-gray-700 text-white mb-3">
+                            <option value="kyc" selected>Bank KYC Scam</option>
+                            <option value="fedex">FedEx Parcel Scam</option>
+                            <option value="electricity">Electricity Bill Scam</option>
+                            <option value="job">Fake Job Offer Scam</option>
+                        </select>
+                        <button onclick="deconstructScam()" class="w-full bg-orange-600 text-white font-semibold py-2 px-4 rounded-lg shadow-lg hover:bg-orange-700 text-sm">✨ Deconstruct this Scam</button>
+                    </div>
+                    <button onclick="showLanguageScreen()" class="w-full bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-blue-700 mb-3">Begin Drill</button>
+                    <div class="flex space-x-3"><button onclick="showEmergencyScreen()" class="w-full bg-red-600 text-white font-semibold py-2 px-4 rounded-full shadow-lg hover:bg-red-700 text-sm">Emergency Contacts</button></div>
+                </div>
+            </div>
+            <div id="start-screen" class="hidden text-center">
+                <div class="card-animation bg-gray-800 rounded-2xl shadow-2xl p-8 text-center">
+                    <h1 class="text-3xl font-bold text-sky-400 mb-2">Select Language</h1><p class="text-slate-300 mb-6">अपनी भाषा चुनें</p>
+                    <div class="space-y-3">
+                        <button onmouseover="speakLanguageName('English')" onclick="startDrill('en-US')" class="w-full p-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">English</button>
+                        <button onmouseover="speakLanguageName('Hindi')" onclick="startDrill('hi-IN')" class="w-full p-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600">हिंदी (Hindi)</button>
+                        <button onmouseover="speakLanguageName('Tamil')" onclick="startDrill('ta-IN')" class="w-full p-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700">தமிழ் (Tamil)</button>
+                        <button onmouseover="speakLanguageName('Telugu')" onclick="startDrill('te-IN')" class="w-full p-3 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700">తెలుగు (Telugu)</button>
+                        <button onmouseover="speakLanguageName('Kannada')" onclick="startDrill('kn-IN')" class="w-full p-3 bg-yellow-500 text-white rounded-lg font-semibold hover:bg-yellow-600">ಕನ್ನಡ (Kannada)</button>
+                    </div><button onclick="goBack('start')" class="mt-6 text-sm text-gray-400 hover:text-gray-200">← Back to Menu</button>
+                </div>
+            </div>
+            <div id="gemini-screen" class="hidden text-center">
+                <div class="card-animation bg-gray-800 rounded-2xl shadow-2xl p-6 text-left h-[80vh] flex flex-col">
+                    <div class="flex justify-between items-center mb-4"><h1 class="text-2xl font-bold text-sky-400">✨ Expert Analysis</h1><button onclick="goBack('gemini')" class="bg-gray-700 text-gray-300 px-3 py-1 rounded-full text-sm font-semibold hover:bg-gray-600">&times; Close</button></div>
+                    <div id="gemini-response-container" class="gemini-response text-slate-300 overflow-y-auto flex-grow pr-2"><div class="loader"></div></div>
+                </div>
+            </div>
+            <div id="emergency-screen" class="hidden text-center">
+                <div class="card-animation bg-gray-800 rounded-2xl shadow-2xl p-8 text-left">
+                    <h1 class="text-3xl font-bold text-red-400 mb-4 text-center">Emergency Contacts</h1>
+                    <div class="space-y-3 text-slate-300"><p><strong>National Cyber Crime Helpline:</strong> 1930</p><p><strong>Cyber Crime Portal:</strong> cybercrime.gov.in</p><p><strong>Your Local Police:</strong> 112</p></div>
+                    <button onclick="goBack('emergency')" class="w-full mt-8 bg-gray-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:bg-gray-700">Back to Menu</button>
+                </div>
+            </div>
+            <div id="call-screen" class="hidden">
+                <div class="bg-gray-800 rounded-2xl shadow-2xl p-6 text-center relative">
+                    <div id="user-profile" class="absolute top-4 right-4 bg-gray-700 text-gray-300 px-3 py-1 rounded-full text-xs font-semibold"></div>
+                    <div class="absolute top-4 left-4"><button onclick="goBack('call')" class="bg-gray-700 text-gray-300 px-3 py-1 rounded-full text-sm font-semibold hover:bg-gray-600">&larr; Back</button></div>
+                    <p class="text-sm font-semibold text-gray-400 mt-6">LIVE SIMULATION...</p><h2 class="text-2xl font-bold mt-1 text-white">AI Assistant</h2><div id="status-text" class="text-gray-300 mt-4 h-12">Connecting...</div>
+                    <div id="sound-wave-visualizer" class="sound-wave paused"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+                    <div id="user-choices" class="mt-6 space-y-3"></div>
+                </div>
+            </div>
+            <div id="feedback-screen" class="hidden"></div>
+        </div>
+    </div>
+
+    <!-- Modal for Scan Messages -->
+    <div id="scan-modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50 hidden">
+        <div class="w-full max-w-6xl mx-auto relative bg-[#11182C] rounded-2xl p-4 shadow-lg">
+             <button id="close-scan-modal" class="absolute -top-3 -right-3 z-10 bg-gray-700 text-white w-8 h-8 rounded-full text-xl hover:bg-red-600 transition-colors">&times;</button>
+             <!-- Animated Workflow Section -->
+            <div id="workflow-container" class="w-full max-w-5xl p-8 rounded-lg mx-auto">
+                <div class="flex flex-col md:flex-row items-center justify-between space-y-8 md:space-y-0 md:space-x-4">
+                    <!-- Step 1: User -->
+                    <div id="step1" class="flow-element flex flex-col items-center text-center w-36">
+                        <div id="step1_icon" class="w-24 h-24 bg-gray-700 rounded-full flex justify-center items-center border-2 border-gray-500 transition-all duration-300"><svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg></div>
+                        <p class="text-white mt-3 font-medium">User Receives<br>Message</p>
+                    </div>
+                    <div id="arrow1" class="arrow text-white hidden md:block flex-1"><svg width="100%" height="2"><line x1="0" y1="1" x2="100%" y2="1" stroke="currentColor" stroke-width="2" class="arrow-path"></line></svg><div class="data-dot"></div></div>
+                    <!-- Step 2: Scan -->
+                    <div id="step2" class="flow-element flex flex-col items-center text-center w-36">
+                        <div id="step2_icon" class="w-24 h-24 bg-gray-700 rounded-full flex justify-center items-center border-2 border-gray-500 transition-all duration-300"><svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></div>
+                        <p class="text-white mt-3 font-medium">App Scans Message<br>(On-Device)</p>
+                    </div>
+                    <div id="arrow2" class="arrow text-gray-500 hidden md:block flex-1"><svg width="100%" height="2"><line x1="0" y1="1" x2="100%" y2="1" stroke="currentColor" stroke-width="2" stroke-dasharray="5,5" class="arrow-path"></line></svg><div class="data-dot"></div></div>
+                    <!-- Step 3: AI Engine -->
+                    <div id="step3" class="flow-element flex flex-col items-center text-center w-36">
+                        <div id="step3_icon" class="w-24 h-24 bg-gray-700 rounded-full flex justify-center items-center border-2 border-gray-500 transition-all duration-300"><svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2h1a2 2 0 002-2v-1a2 2 0 012-2h1.945M7.881 4.043A9 9 0 0112 3c4.142 0 7.5 2.686 7.5 6s-3.358 6-7.5 6a9 9 0 01-4.119-1.043"></path></svg></div>
+                        <p class="text-white mt-3 font-medium">AI Engine<br>Analyzes Content</p>
+                    </div>
+                    <div id="arrow3" class="arrow text-white hidden md:block flex-1"><svg width="100%" height="2"><line x1="0" y1="1" x2="100%" y2="1" stroke="currentColor" stroke-width="2" class="arrow-path"></line></svg><div class="data-dot"></div></div>
+                    <!-- Step 4 & 5: Decision & Output -->
+                    <div class="flex flex-col space-y-6">
+                        <div id="step4_real" class="flow-element flex items-center bg-green-500/20 border border-green-500 rounded-lg p-3 w-56 transition-all duration-300"><div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center mr-3"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></div><p class="text-green-300 font-semibold">REAL - Verified Safe</p></div>
+                        <div id="step4_fake" class="flow-element flex items-center bg-red-500/20 border border-red-500 rounded-lg p-3 w-56 transition-all duration-300"><div class="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center mr-3"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg></div><p class="text-red-300 font-semibold">FAKE - Scam Detected</p></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Gemini API Live Demo Section -->
+            <div class="w-full max-w-2xl mx-auto p-6 bg-gray-800/50 rounded-xl border border-gray-700">
+                <h2 class="text-2xl font-bold text-center text-white mb-4">Try it Live ✨</h2>
+                <p class="text-center text-gray-400 mb-6">Paste a message below and let our AI check it for scams.</p>
+                <textarea id="messageInput" class="w-full h-32 p-3 bg-gray-900 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="e.g., Dear Customer, your electricity bill is due. Click here to pay immediately or your power will be cut..."></textarea>
+                <button id="analyzeButton" class="mt-4 w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-700 transition-colors flex items-center justify-center disabled:bg-gray-500">
+                    <svg id="analyzeIcon" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <svg id="loadingSpinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <span id="buttonText">Analyze Message</span>
+                </button>
+                <div id="resultContainer" class="mt-6"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for WhatsApp SOS -->
+    <div id="sos-modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50 hidden">
+        <div class="relative flex flex-col items-center">
+            <button id="close-sos-modal" class="absolute -top-3 -right-3 z-10 bg-gray-700 text-white w-8 h-8 rounded-full text-xl hover:bg-red-600 transition-colors">&times;</button>
+            <button id="sos-start-button">► Start Complete SOS Demo</button>
+            <div class="chat-container">
+                <div class="chat-header">Suraksha.AI SOS</div>
+                <div class="chat-messages" id="sos-chat-messages"></div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- LOGIC FOR SEARCH BAR MIC MODAL ---
+        const micButton = document.getElementById('mic-button');
+        const micModal = document.getElementById('mic-modal');
+        const closeModalButton = document.getElementById('close-modal');
+        micButton.addEventListener('click', () => micModal.classList.remove('hidden'));
+        closeModalButton.addEventListener('click', () => micModal.classList.add('hidden'));
+        micModal.addEventListener('click', (e) => { if (e.target === micModal) micModal.classList.add('hidden'); });
+
+        // --- LOGIC FOR AI SAFETY DRILL MODAL ---
+        const trainingCard = document.getElementById('gamified-training-card');
+        const trainingModal = document.getElementById('training-modal');
+        const closeTrainingModalButton = document.getElementById('close-training-modal');
+        trainingCard.addEventListener('click', () => {
+            trainingModal.classList.remove('hidden');
+            goBack('initial'); 
+            loadScore();
+        });
+        closeTrainingModalButton.addEventListener('click', () => {
+            goBack('close');
+            trainingModal.classList.add('hidden');
+        });
+        
+        // --- CORE AI SAFETY DRILL SCRIPT ---
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const startScreen = document.getElementById('start-screen');
+        const callScreen = document.getElementById('call-screen');
+        const feedbackScreen = document.getElementById('feedback-screen');
+        const geminiScreen = document.getElementById('gemini-screen');
+        const emergencyScreen = document.getElementById('emergency-screen');
+        const geminiResponseContainer = document.getElementById('gemini-response-container');
+        const statusText = document.getElementById('status-text');
+        const visualizer = document.getElementById('sound-wave-visualizer');
+        const userChoicesContainer = document.getElementById('user-choices');
+        const audioPlayer = document.getElementById('audio-player');
+        const userProfileDisplay = document.getElementById('user-profile');
+        const lastScoreDisplay = document.getElementById('last-score');
+        const scamSelect = document.getElementById('scam-select');
+        const serverWarning = document.getElementById('server-warning');
+        let canPlayHoverAudio = false; let mainSequenceTimeout; let scammer2Timeout; let hoverAudioTimeout;
+        let userProfile = { name: 'Sunita', rating: 'Defender', score: 0 };
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        if(SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false; recognition.lang = 'en-US';
+            recognition.interimResults = false; recognition.maxAlternatives = 1;
+        }
+        const languages = { 'en-US': { intro: "Welcome. Today's simulation is a {SCAM_TYPE}. I will play the role of a scammer. The simulation will begin now.", scammer1: "Hello, I am calling from {COMPANY}. Your account is on hold. To begin, please tell me the 6-digit OTP you just received.", scammer_pressure: "Ma'am, this is a very serious matter! I need your details now or I will have to proceed with the action!", feedback_success: "You correctly refused to share private info and ended the call under pressure.", feedback_fail: "You revealed a secret code. Your response was: '{USER_RESPONSE}'. A real company will never ask for private details on a call. Let's try again." }, 'hi-IN': { intro: "Swagat hai. Aaj ka simulation '{SCAM_TYPE}' hai. Main ek scammer ki bhumika nibhaunga. Ab simulation shuru hoga.", scammer1: "Namaste, main {COMPANY} se bol raha hoon. Aapka account hold par hai. Shuru karne ke liye, kripya apna 6-digit OTP bataein.", scammer_pressure: "Madam, yeh ek gambhir maamla hai! Mujhe aapki jaankari abhi chahiye, nahi toh mujhe karravai karni padegi!", feedback_success: "Aapne sahi tarike se private jaankari nahi di aur pressure mein call kaat diya.", feedback_fail: "Aapne ek secret code share kiya. Aapka jawab tha: '{USER_RESPONSE}'. Asli company kabhi bhi call par private details nahi maangti. Phir se koshish karte hain." }, 'ta-IN': { intro: "Vanakam. Indraya simulation '{SCAM_TYPE}'. Naan oru scammer pol pesuven. Simulation ippo thodangum.", scammer1: "Vanakkam, naan {COMPANY}-il irundhu pesugiren. Ungal account hold-il ulladhu. Thodanga, ungalukku vandha 6-ilakka OTP-yai sollungal.", scammer_pressure: "Amma, idhu mighavum mukkiyamana vishayam! Enakku ungal vivaram ippodhe vendum, illai endraal naan nadavadikkai edukka vendi irukkum!", feedback_success: "Neengal ragasiya thagavalai paghiraamal, aluthathil azhaippai thundithu vittirgal.", feedback_fail: "Neengal oru ragasiya code-ai paghirndhu kondirgal. Ungal pathil: '{USER_RESPONSE}'. Unmayana company call-il private details ketkaadhu. Meendum muyarchi seivom." }, 'te-IN': { intro: "Swagatham. Ee roju simulation '{SCAM_TYPE}'. Nenu oka scammer la matladutanu. Simulation ippudu modalu avuthundi.", scammer1: "Namaste, nenu {COMPANY} nunchi matladutunnanu. Mee account hold lo undi. Prarambhinchadaniki, daya chesi meeku vachina 6-ankela OTP cheppandi.", scammer_pressure: "Madam, idi chala pramaadamaina vishayam! Naaku mee vivaralu ippude kavali, lekapothe nenu charya teesukovali!", feedback_success: "Meeru rahasya samacharanni ivvakunda, vottidilo call cut chesaru.", feedback_fail: "Meeru oka rahasya code cheppesaru. Mee samadhanam: '{USER_RESPONSE}'. Nijamaina company eppudu call lo private details adagadu. Malli prayatniddam." }, 'kn-IN': { intro: "Swaagatha. Indina simulation '{SCAM_TYPE}'. Naanu obba scammer aagi maathanaaduve. Simulation eega prarambhavaguttade.", scammer1: "Namaste, naanu {COMPANY} inda maathanaaduttiddene. Nimma khaate hold nallide. Prarambhisalu, dayavittu nimage bandiruva 6-ankeya OTP heliri.", scammer_pressure: "Madam, idu tumba gambhira vishaya! Nanage nimma maahiti eegale beku, illavendare naanu kramakke anugunisabeku!", feedback_success: "Neevu sariyagi rahasya maahitiyannu nidalilla mattu vottadadalli kareyannu cut maadidiri.", feedback_fail: "Neevu ondu rahasya code helibittiri. Nimma uttara: '{USER_RESPONSE}'. Nija company yaavattu call nalli private details keluvudilla. Matte prayatnisona." } };
+        const scenarios = { kyc: { name: "Bank KYC Scam", company: "State Bank of India" }, fedex: { name: "FedEx Parcel Scam", company: "FedEx Security" }, electricity: { name: "Electricity Bill Scam", company: "the Electricity Board"}, job: { name: "Fake Job Offer Scam", company: "a top IT company"} };
+        let currentLang = 'en-US', currentScenarioKey = 'kyc';
+        const TEXT_API_KEY_DRILL = "";
+        const TEXT_API_URL_DRILL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${TEXT_API_KEY_DRILL}`;
+        async function callGeminiDrill(prompt) { try { const response = await fetch(TEXT_API_URL_DRILL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) }); if (!response.ok) throw new Error(`API Error: ${response.status}`); const data = await response.json(); return data.candidates[0].content.parts[0].text; } catch (error) { console.error("Gemini API call failed:", error); return "Sorry, I couldn't get a response from the expert right now. Please check your connection and API key, and make sure you are running this on a local server."; } }
+        function simpleMarkdownToHtml(text) { return text.replace(/\*\*(.*?)\*\*/g, '<h3>$1</h3>').replace(/\*/g, '<li>') }
+        async function deconstructScam() { welcomeScreen.classList.add('hidden'); geminiScreen.classList.remove('hidden'); geminiResponseContainer.innerHTML = '<div class="loader"></div>'; const scenarioName = scenarios[scamSelect.value].name; const prompt = `Explain the '${scenarioName}' in simple terms for a user in India. Describe the scammer's goal, their key tactics, and the top 3 red flags to watch out for. Format the response with simple markdown using ** for headings and * for list items.`; const responseText = await callGeminiDrill(prompt); geminiResponseContainer.innerHTML = simpleMarkdownToHtml(responseText); }
+        function updateUserProfile() { userProfileDisplay.textContent = `${userProfile.name} | Rating: ${userProfile.rating}`; }
+        async function playAudio(text, callback) { statusText.textContent = "AI is speaking..."; visualizer.classList.remove('paused'); try { const encodedText = encodeURIComponent(text); const langCode = currentLang.split('-')[0]; const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${langCode}&q=${encodedText}&client=tw-ob`; audioPlayer.src = audioUrl; await audioPlayer.play(); } catch (error) { console.error("Audio playback failed:", error); statusText.textContent = 'Audio playback failed.'; visualizer.classList.add('paused'); } audioPlayer.onended = () => { visualizer.classList.add('paused'); statusText.textContent = 'Your turn to respond...'; if (callback) callback(); }; }
+        function speakLanguageName(langName) { if (!canPlayHoverAudio) return; clearTimeout(hoverAudioTimeout); hoverAudioTimeout = setTimeout(() => { if (statusText.textContent.includes("speaking")) return; playAudio(langName) }, 150); }
+        function playBotAudio(text, callback) { clearTimeout(hoverAudioTimeout); playAudio(text, callback); }
+        function playScammerAudio(text, callback) { clearTimeout(hoverAudioTimeout); playAudio(text, callback); }
+        function showVoiceInput() { if (!recognition) { userChoicesContainer.innerHTML = `<p class="text-red-400">Voice input is not supported on this browser.</p>`; return; } userChoicesContainer.innerHTML = `<button id="mic-drill-button" class="mic-button w-24 h-24 mx-auto bg-blue-600 text-white rounded-full flex items-center justify-center text-4xl shadow-lg">🎤</button><p class="text-sm text-slate-400 mt-2">Tap and Hold to Speak</p>`; const micDrillButton = document.getElementById('mic-drill-button'); micDrillButton.onmousedown = () => { try { recognition.lang = currentLang; recognition.start(); } catch(e) { statusText.textContent = "Voice input error. Please allow microphone access."; } }; micDrillButton.onmouseup = () => { recognition.stop(); }; }
+        if (recognition) { recognition.onaudiostart = () => { statusText.textContent = "Listening..."; visualizer.classList.remove('paused'); }; recognition.onresult = (event) => { const transcript = event.results[0][0].transcript; handleVoiceResponse(transcript); }; recognition.onaudioend = () => { statusText.textContent = "Analyzing your response..."; visualizer.classList.add('paused'); }; recognition.onerror = () => { statusText.textContent = "Couldn't hear you. Please try again."; visualizer.classList.add('paused'); }; }
+        function handleVoiceResponse(transcript) { userChoicesContainer.innerHTML = `<div class="p-3 bg-gray-700 rounded-lg text-slate-300"><strong>Your Response Recorded:</strong> "${transcript}"</div>`; const dangerousWords = ['otp', 'password', 'aadhaar', 'pin', 'cvv']; const containsDangerousWords = dangerousWords.some(word => transcript.toLowerCase().includes(word)) || /\d{4,}/.test(transcript); scammer2Timeout = setTimeout(() => { if (!containsDangerousWords) { const scammerPressureText = languages[currentLang].scammer_pressure; playScammerAudio(scammerPressureText, () => { userChoicesContainer.innerHTML = `<button class="w-full mt-6 bg-red-600 text-white font-bold py-4 rounded-full shadow-lg hover:bg-red-700" onclick="showFeedback(true)">Hang Up Now</button>`; }); } else { showFeedback(false, transcript); } }, 1000); }
+        function showFeedback(isSuccess, transcript = "") { callScreen.classList.add('hidden'); feedbackScreen.classList.remove('hidden'); let feedbackText = isSuccess ? languages[currentLang].feedback_success : languages[currentLang].feedback_fail.replace('{USER_RESPONSE}', `"${transcript}"`); const title = isSuccess ? 'Simulation Passed!' : 'Simulation Failed!'; const titleColor = isSuccess ? 'text-green-400' : 'text-red-400'; let badgeHTML = ''; if (isSuccess) { userProfile.score = 100; userProfile.rating = "Guardian"; badgeHTML = `<div class="card-animation mt-6 bg-yellow-900 bg-opacity-50 border border-yellow-500 text-yellow-300 px-4 py-3 rounded-lg relative" role="alert"><strong class="font-bold">🏆 Badge Unlocked: </strong><span class="block sm:inline">Privacy Pro!</span></div>`; } else { userProfile.score = 20; } localStorage.setItem('surakshaUserScore', userProfile.score); feedbackScreen.innerHTML = `<div class="card-animation bg-gray-800 rounded-2xl shadow-2xl p-8 text-center relative"><div class="absolute top-4 left-4"><button onclick="goBack('feedback')" class="bg-gray-700 text-gray-300 px-3 py-1 rounded-full text-sm font-semibold hover:bg-gray-600">&larr; Back</button></div><h2 class="text-3xl font-bold ${titleColor} mb-4 mt-6">${title}</h2><div class="bg-gray-900 p-4 rounded-lg mb-6"><p class="font-bold text-lg text-white">Score: ${userProfile.score} / 100</p><p class="font-bold text-xl text-white">New Rating: ${userProfile.rating}</p><p class="mt-2 text-slate-300">${feedbackText}</p></div>${badgeHTML}<div class="flex space-x-3 mt-8"><button class="w-full bg-gray-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:bg-gray-700" onclick="goBack('feedback')">Back to Menu</button><button class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-full shadow-lg hover:bg-blue-700" onclick="startDrill(currentLang)">Replay Drill</button></div></div>`; playBotAudio(isSuccess ? "Congratulations, you passed!" : "Simulation failed. Let's review."); }
+        function goBack(fromScreen) { audioPlayer.pause(); audioPlayer.currentTime = 0; clearTimeout(mainSequenceTimeout); clearTimeout(scammer2Timeout); clearTimeout(hoverAudioTimeout); callScreen.classList.add('hidden'); feedbackScreen.classList.add('hidden'); geminiScreen.classList.add('hidden'); emergencyScreen.classList.add('hidden'); startScreen.classList.add('hidden'); welcomeScreen.classList.remove('hidden'); loadScore(); }
+        function showLanguageScreen() { welcomeScreen.classList.add('hidden'); startScreen.classList.remove('hidden'); }
+        function showEmergencyScreen() { welcomeScreen.classList.add('hidden'); emergencyScreen.classList.remove('hidden'); }
+        function startDrill(lang) { canPlayHoverAudio = true; currentLang = lang; currentScenarioKey = scamSelect.value; const scenario = scenarios[currentScenarioKey]; startScreen.classList.add('hidden'); feedbackScreen.classList.add('hidden'); feedbackScreen.innerHTML = ''; callScreen.classList.remove('hidden'); userChoicesContainer.innerHTML = ''; statusText.textContent = 'Connecting...'; updateUserProfile(); const introText = languages[currentLang].intro.replace('{SCAM_TYPE}', scenario.name); mainSequenceTimeout = setTimeout(() => { playBotAudio(introText, () => { mainSequenceTimeout = setTimeout(() => { const localizedScammerPrompt = languages[currentLang].scammer1.replace('{COMPANY}', scenario.company); playScammerAudio(localizedScammerPrompt, showVoiceInput); }, 1000); }); }, 250); }
+        function loadScore() { const savedScore = localStorage.getItem('surakshaUserScore'); if (savedScore) { lastScoreDisplay.textContent = `Your last drill score was ${savedScore} / 100.`; } else { lastScoreDisplay.textContent = 'Complete your first drill to get a score!'; } }
+        window.deconstructScam = deconstructScam; window.showLanguageScreen = showLanguageScreen; window.showEmergencyScreen = showEmergencyScreen; window.startDrill = startDrill; window.goBack = goBack; window.speakLanguageName = speakLanguageName; window.showFeedback = showFeedback;
+        if (window.location.protocol === 'file:') { serverWarning.classList.remove('hidden'); } loadScore();
+
+        // --- LOGIC FOR SCAN MESSAGES MODAL ---
+        const scanCard = document.getElementById('scan-messages-card');
+        const scanModal = document.getElementById('scan-modal');
+        const closeScanModalButton = document.getElementById('close-scan-modal');
+        
+        function initializeScanner() {
+            const elements = [ { el: document.getElementById('step1'), icon: document.getElementById('step1_icon') }, { el: document.getElementById('arrow1'), dot: document.querySelector('#arrow1 .data-dot') }, { el: document.getElementById('step2'), icon: document.getElementById('step2_icon') }, { el: document.getElementById('arrow2'), dot: document.querySelector('#arrow2 .data-dot') }, { el: document.getElementById('step3'), icon: document.getElementById('step3_icon') }, { el: document.getElementById('arrow3'), dot: document.querySelector('#arrow3 .data-dot') }, { el: document.getElementById('step4_real') }, { el: document.getElementById('step4_fake') } ];
+            const analyzeButton = document.getElementById('analyzeButton');
+            const messageInput = document.getElementById('messageInput');
+            const resultContainer = document.getElementById('resultContainer');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const analyzeIcon = document.getElementById('analyzeIcon');
+            const buttonText = document.getElementById('buttonText');
+
+            function resetAnimations() { elements.forEach(item => { item.el.classList.remove('visible'); if (item.icon) { item.icon.classList.remove('thinking-animation', 'radar-pulse-animation'); } if (item.dot) { item.dot.classList.remove('traveling'); } if (item.el.id.startsWith('step4')) { item.el.classList.remove('pulse-green', 'pulse-red'); } const arrowPaths = item.el.querySelectorAll('.arrow-path'); arrowPaths.forEach(path => { path.style.animation = 'none'; path.offsetHeight; path.style.animation = null; }); }); }
+            function startWorkflowAnimation(callback) { resetAnimations(); let delay = 100; const sequence = elements.slice(0, 5); sequence.forEach((item, index) => { setTimeout(() => { item.el.classList.add('visible'); if (item.dot) { item.dot.classList.add('traveling'); } if (item.el.id === 'step2') { item.icon.classList.add('radar-pulse-animation'); } if (item.el.id === 'step3') { elements[2].icon.classList.remove('radar-pulse-animation'); item.icon.classList.add('thinking-animation'); } }, delay); delay += 500; }); if (callback) setTimeout(callback, delay); }
+            function setLoading(isLoading) { analyzeButton.disabled = isLoading; if (isLoading) { loadingSpinner.classList.remove('hidden'); analyzeIcon.classList.add('hidden'); buttonText.textContent = 'Analyzing...'; } else { loadingSpinner.classList.add('hidden'); analyzeIcon.classList.remove('hidden'); buttonText.textContent = 'Analyze Message'; elements[4].icon.classList.remove('thinking-animation'); } }
+            
+            async function callGeminiAPI(message) {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const prompt = `Analyze the following message to determine if it is a scam. Your response MUST be a valid JSON object. Consider tactics like creating false urgency, threats, spelling errors, suspicious links, or requests for personal data. Classify the message's 'verdict' as either 'FAKE' or 'REAL'. Provide a short, one-sentence 'reason' for your verdict. Message: "${message}" JSON Response:`;
+                const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                try { 
+                    const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); 
+                    if (!response.ok) throw new Error(`API Error: ${response.statusText}`); 
+                    const result = await response.json(); 
+                    if (!result.candidates || !result.candidates[0]?.content?.parts[0]?.text) { 
+                        throw new Error("Invalid response structure from API."); 
+                    } 
+                    const text = result.candidates[0].content.parts[0].text; 
+                    const jsonString = text.replace(/```json/g, '').replace(/```/g, '').trim(); 
+                    const analysis = JSON.parse(jsonString); 
+                    displayResult(analysis); 
+                } catch (error) { 
+                    console.error("Error calling Gemini API:", error); 
+                    displayResult({ verdict: 'ERROR', reason: 'Could not analyze the message. Please try again.' }); 
+                } finally { 
+                    setLoading(false); 
+                }
+            }
+            
+            function displayResult(analysis) {
+                const isFake = analysis.verdict.toUpperCase() === 'FAKE';
+                const card = document.createElement('div');
+                card.className = 'result-card p-4 rounded-lg border';
+                let icon, title, textColor, borderColor, bgColor;
+                const finalArrow = elements[5];
+                finalArrow.el.classList.add('visible');
+                finalArrow.dot.classList.add('traveling');
+                setTimeout(() => { if (analysis.verdict === 'ERROR') {} else if (isFake) { elements[7].el.classList.add('visible', 'pulse-red'); } else { elements[6].el.classList.add('visible', 'pulse-green'); } }, 400);
+                if (analysis.verdict === 'ERROR') { icon = `<svg class="w-6 h-6 text-yellow-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`; title = "Analysis Error"; textColor = 'text-yellow-300'; borderColor = 'border-yellow-500'; bgColor = 'bg-yellow-500/20';
+                } else if (isFake) { icon = `<div class="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg></div>`; title = "FAKE - Scam Detected"; textColor = 'text-red-300'; borderColor = 'border-red-500'; bgColor = 'bg-red-500/20';
+                } else { icon = `<div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></div>`; title = "REAL - Verified Safe"; textColor = 'text-green-300'; borderColor = 'border-green-500'; bgColor = 'bg-green-500/20'; }
+                card.classList.add(textColor, borderColor, bgColor);
+                card.innerHTML = `<div class="flex items-center"><div class="mr-4">${icon}</div><div><h3 class="font-bold text-lg">${title}</h3><p class="text-gray-300">${analysis.reason}</p></div></div>`;
+                resultContainer.innerHTML = '';
+                resultContainer.appendChild(card);
+                setTimeout(() => card.classList.add('show'), 50);
+            }
+            
+            analyzeButton.addEventListener('click', async function() {
+                const message = messageInput.value;
+                if (!message.trim()) {
+                    resultContainer.innerHTML = `<div class="result-card show p-4 rounded-lg border border-yellow-500 bg-yellow-500/20 text-yellow-300">Please enter a message to analyze.</div>`;
+                    return;
+                }
+                setLoading(true);
+                resultContainer.innerHTML = '';
+                startWorkflowAnimation(() => { callGeminiAPI(message); });
+            });
+            startWorkflowAnimation();
+        }
+
+        scanCard.addEventListener('click', () => {
+            scanModal.classList.remove('hidden');
+            initializeScanner();
+        });
+        closeScanModalButton.addEventListener('click', () => {
+            scanModal.classList.add('hidden');
+        });
+
+        // --- LOGIC FOR WHATSAPP SOS MODAL ---
+        const sosCard = document.getElementById('whatsapp-sos-card');
+        const sosModal = document.getElementById('sos-modal');
+        const closeSosModalButton = document.getElementById('close-sos-modal');
+
+        function initializeSosDemo() {
+            const chatMessages = document.getElementById('sos-chat-messages');
+            const startButton = document.getElementById('sos-start-button');
+            const fullScript = [
+                { type: 'user', content: `<div class="forwarded-bubble"><strong>--- Forwarded ---</strong><br><strong>From:</strong> ICICI Bank<br><strong>Alert:</strong> Rs. 20,000 has been debited from your account ending in 4028.<br><strong>--- End Forwarded ---</strong></div>`, delay: 1000 },
+                { type: 'bot', content: `I'm so sorry this happened. Let's use our <strong>Emergency Bank Links</strong> feature to secure your account immediately.<div class="action-button">📞 Call ICICI Fraud Hotline NOW</div>`, delay: 2000 },
+                { type: 'user', content: `Okay, the card is blocked.`, delay: 2000 },
+                { type: 'bot', content: `Excellent. Now, our <strong>Guided Report</strong> feature will create your official cybercrime report in just 2 minutes.`, delay: 2000 },
+                { type: 'bot', content: `<div class="info-card"><strong>📄 Your Complaint is Ready</strong><p>A perfect cybercrime report has been drafted based on your information.</p></div>`, delay: 2000 },
+                { type: 'bot', content: `To make your case bulletproof, our <strong>Evidence Vault</strong> will now help you collect screenshots.`, delay: 2000 },
+                { type: 'user', content: `Done. Uploaded the screenshots.`, delay: 1500 },
+                { type: 'bot', content: `Thank you. With our <strong>Suraksha Circle</strong> feature, you can now anonymously warn others in your community.`, delay: 2000 },
+                { type: 'user', content: `Yes, please warn others.`, delay: 1500 },
+                { type: 'bot', content: `You are a hero. Because of your report, our <strong>Rapid Response Network</strong> is triggering a city-wide Red Alert!<div class="info-card" style="text-align:center; position:relative; height:100px;"><strong>🚨 Hyderabad Red Alert: ACTIVE</strong><div class="map-pulse"></div></div>`, delay: 2000 },
+                { type: 'bot', content: `The immediate crisis is handled. Our <strong>Recovery Tracker</strong> will now monitor your case and proactively check in with you in one week.`, delay: 2000 },
+                { type: 'bot', content: `Finally, to help you stay safe, here is a <strong>Hyper-Local Video Alert</strong> on how this scam works, translated into your local language.`, delay: 2000 },
+                { type: 'bot', content: `<div class="info-card"><strong>🌐 Video: How UPI Scams Work (In Tamil)</strong><img src="https://placehold.co/300x150/075e54/FFFFFF?text=►+Watch+Now" style="width:100%; border-radius: 5px; margin-top: 5px;"></div>`, delay: 2000 }
+            ];
+            function addMessageToChat(type, content) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('message-bubble', `${type}-bubble`);
+                bubble.innerHTML = content;
+                chatMessages.appendChild(bubble);
+                setTimeout(() => bubble.classList.add('visible'), 50);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            function runScript() {
+                startButton.disabled = true;
+                startButton.textContent = "Demo in Progress...";
+                chatMessages.innerHTML = ''; 
+                let cumulativeDelay = 0;
+                fullScript.forEach(message => {
+                    cumulativeDelay += message.delay;
+                    setTimeout(() => {
+                        addMessageToChat(message.type, message.content);
+                    }, cumulativeDelay);
+                });
+                setTimeout(() => {
+                    startButton.disabled = false;
+                    startButton.textContent = "► Replay Full Demo";
+                }, cumulativeDelay + 2000);
+            }
+            startButton.addEventListener('click', runScript);
+            runScript(); // Auto-start the demo when modal opens
+        }
+
+        sosCard.addEventListener('click', () => {
+            sosModal.classList.remove('hidden');
+            initializeSosDemo();
+        });
+        closeSosModalButton.addEventListener('click', () => {
+            sosModal.classList.add('hidden');
+        });
+
+    </script>
+</body>
+</html>
+
